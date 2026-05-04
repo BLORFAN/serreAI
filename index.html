@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌱 Serre Bioclimatique Intelligente — ORT-IA v2.0</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ──────────────────────────────────────────────
+   VARIABLES & RESET
+────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap');
+
+:root {
+  --bleu:   #003366;
+  --vert:   #11CAA0;
+  --rouge:  #ef4444;
+  --bleu-l: #3b82f6;
+  --jaune:  #f59e0b;
+  --violet: #8b5cf6;
+  --fond:   #f0f4f8;
+  --card:   #ffffff;
+  --border: #dde3ed;
+  --text:   #1e293b;
+  --gris:   #64748b;
+  --cyan:   #33CCFF;
+  --dark:   #0a0f1e;
+  --dark2:  #0d1529;
+  --code-bg:#020617;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--fond);
+  color: var(--text);
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ──────────────────────────────────────────────
+   SPLASH
+────────────────────────────────────────────── */
+#splash {
+  position: fixed; inset: 0;
+  background: var(--bleu);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 9999;
+  gap: 12px;
+}
+#splash h1 { font-size: 2rem; color: var(--cyan); font-weight: 800; letter-spacing: 2px; }
+#splash p  { color: white; font-size: 1rem; }
+#splash small { color: var(--vert); }
+.splash-bar-wrap { width: 520px; height: 8px; background: #1a3055; border-radius: 8px; margin: 20px 0 4px; overflow: hidden; }
+.splash-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--vert), var(--cyan)); border-radius: 8px; transition: width 0.05s linear; }
+.splash-status { font-family: 'Space Mono', monospace; font-size: .75rem; color: var(--cyan); }
+.splash-features { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.splash-features span { color: var(--vert); font-size: .85rem; }
+
+/* ──────────────────────────────────────────────
+   HEADER
+────────────────────────────────────────────── */
+header {
+  background: var(--bleu);
+  padding: 0 20px;
+  height: 58px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+  border-bottom: 2px solid #1a4080;
+}
+.hdr-left { display: flex; align-items: center; gap: 14px; }
+.hdr-title { font-size: 1.15rem; font-weight: 800; color: white; letter-spacing: 1px; }
+.hdr-sub   { font-size: .75rem; color: var(--cyan); font-family: 'Space Mono', monospace; }
+.hdr-right { display: flex; align-items: center; gap: 20px; }
+#clock { font-family: 'Space Mono', monospace; font-size: .95rem; color: var(--cyan); }
+#daynight { font-size: 1.3rem; }
+#alert-banner { font-size: .8rem; font-weight: 700; padding: 4px 12px; border-radius: 20px;
+                background: rgba(17,202,160,.15); color: var(--vert); border: 1px solid var(--vert); }
+#alert-banner.warn { background: rgba(239,68,68,.15); color: var(--rouge); border-color: var(--rouge); }
+
+/* ──────────────────────────────────────────────
+   TABS
+────────────────────────────────────────────── */
+.tab-bar {
+  background: var(--bleu);
+  display: flex;
+  border-bottom: 2px solid #1a4080;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.tab-btn {
+  padding: 10px 18px;
+  border: none; background: transparent;
+  color: #7a9cc0; font-family: 'Syne', sans-serif; font-size: .82rem; font-weight: 600;
+  cursor: pointer; white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  transition: all .2s;
+}
+.tab-btn:hover { color: white; }
+.tab-btn.active { color: var(--vert); border-bottom-color: var(--vert); }
+
+.tab-content { flex: 1; overflow-y: auto; display: none; padding: 14px 16px; }
+.tab-content.active { display: block; }
+
+/* ──────────────────────────────────────────────
+   CARDS
+────────────────────────────────────────────── */
+.card {
+  background: var(--card);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  padding: 14px;
+}
+.card-title {
+  font-size: .85rem; font-weight: 700; color: var(--bleu);
+  margin-bottom: 12px; padding-bottom: 8px;
+  border-bottom: 2px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* ──────────────────────────────────────────────
+   TAB 1 – MONITORING
+────────────────────────────────────────────── */
+.monitor-top { display: flex; gap: 12px; align-items: flex-start; }
+.culture-bar {
+  background: var(--bleu); color: white;
+  border-radius: 10px 10px 0 0;
+  padding: 8px 16px;
+  display: flex; align-items: center; gap: 16px;
+  font-size: .82rem; flex-wrap: wrap;
+}
+.culture-bar select {
+  background: #1a4080; color: white; border: 1px solid var(--cyan);
+  border-radius: 6px; padding: 4px 8px; font-family: 'Syne', sans-serif;
+  cursor: pointer;
+}
+.culture-bar label { color: var(--cyan); font-weight: 700; }
+.culture-desc { color: var(--vert); font-size: .75rem; font-style: italic; }
+.mode-group { display: flex; gap: 8px; }
+.mode-btn {
+  padding: 3px 10px; border-radius: 12px; border: 1px solid #334466;
+  background: transparent; color: #7a9cc0; font-size: .75rem; cursor: pointer;
+  font-family: 'Syne', sans-serif;
+}
+.mode-btn.active { background: var(--vert); color: var(--bleu); border-color: var(--vert); font-weight: 700; }
+
+/* Gauges */
+.gauges-grid { display: grid; grid-template-columns: repeat(6,1fr); gap: 10px; }
+.gauge-wrap { background: white; border-radius: 10px; border: 1px solid var(--border);
+              padding: 8px 4px 4px; display: flex; flex-direction: column; align-items: center; }
+.gauge-wrap canvas { display: block; }
+
+/* Actuators */
+.acts-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.act-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.act-label { font-size: .75rem; font-weight: 700; color: var(--text); text-align: center; }
+.act-bar-wrap { width: 28px; height: 80px; background: var(--border); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column-reverse; }
+.act-bar-fill { width: 100%; height: 0; border-radius: 8px; transition: height .4s ease; }
+.act-pct { font-family: 'Space Mono', monospace; font-size: .75rem; font-weight: 700; }
+
+/* Alerts */
+.alert-list { max-height: 130px; overflow-y: auto; }
+.alert-item { font-family: 'Space Mono', monospace; font-size: .7rem; color: var(--rouge);
+               padding: 3px 6px; border-bottom: 1px solid #fee2e2; }
+.alert-item.ok { color: var(--vert); }
+
+/* Monitor bottom */
+.monitor-bottom { display: grid; grid-template-columns: 280px 1fr; gap: 12px; margin-top: 12px; }
+
+/* ──────────────────────────────────────────────
+   TAB 2 – HARDWARE
+────────────────────────────────────────────── */
+.hw-table { width: 100%; border-collapse: collapse; font-size: .78rem; margin-top: 12px; }
+.hw-table th { background: var(--bleu); color: white; padding: 8px 12px; text-align: left; }
+.hw-table td { padding: 7px 12px; border-bottom: 1px solid var(--border); }
+.hw-table tr:nth-child(even) td { background: var(--fond); }
+
+/* ──────────────────────────────────────────────
+   TAB 4 – MÉTHODE CALCUL
+────────────────────────────────────────────── */
+.formula-section { margin-bottom: 20px; }
+.formula-section h3 { font-size: .95rem; color: var(--bleu); font-weight: 800;
+                      margin-bottom: 8px; padding: 6px 10px; background: #eff6ff; border-left: 4px solid var(--bleu); border-radius: 0 6px 6px 0; }
+.formula-row { display: grid; grid-template-columns: 160px 220px 1fr; align-items: center;
+               gap: 0; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; overflow: hidden; }
+.formula-row .f-name { padding: 8px 12px; font-weight: 700; font-size: .82rem; color: var(--bleu); background: #f8fafc; }
+.formula-row .f-form { padding: 8px 12px; font-family: 'Space Mono', monospace; font-size: .82rem; color: var(--vert); font-weight: 700; background: #f0fdf4; }
+.formula-row .f-expl { padding: 8px 12px; font-size: .78rem; color: var(--gris); }
+
+/* ──────────────────────────────────────────────
+   TAB 5 – FIRMWARE
+────────────────────────────────────────────── */
+#code-block {
+  background: var(--code-bg); border-radius: 10px; padding: 16px;
+  font-family: 'Space Mono', monospace; font-size: .72rem;
+  line-height: 1.6; color: #94a3b8; overflow-x: auto;
+  max-height: calc(100vh - 200px); overflow-y: auto;
+  white-space: pre;
+}
+.code-header { display: flex; justify-content: space-between; align-items: center;
+               background: var(--dark2); border-radius: 10px 10px 0 0;
+               padding: 10px 16px; border-bottom: 1px solid #1a3055; }
+.code-header span { font-size: .85rem; color: var(--cyan); font-family: 'Space Mono', monospace; }
+.btn-copy {
+  background: #1a3055; color: white; border: 1px solid var(--bleu-l);
+  padding: 5px 14px; border-radius: 6px; cursor: pointer; font-size: .78rem;
+  font-family: 'Syne', sans-serif;
+}
+.btn-copy:hover { background: var(--bleu-l); }
+/* Syntax highlighting */
+.kw  { color: #7dd3fc; }
+.cm  { color: #4ade80; font-style: italic; }
+.str { color: #fbbf24; }
+.num { color: #f87171; }
+.fn  { color: #c084fc; }
+
+/* ──────────────────────────────────────────────
+   TAB 6 – SIMULATION
+────────────────────────────────────────────── */
+.sim-top { display: grid; grid-template-columns: 220px 1fr 280px; gap: 12px; margin-bottom: 12px; }
+.input-grid { display: flex; flex-direction: column; gap: 6px; }
+.input-row { display: grid; grid-template-columns: 1fr 80px; align-items: center; gap: 8px; }
+.input-row label { font-size: .78rem; color: var(--gris); }
+.input-row input {
+  padding: 5px 8px; border: 2px solid var(--border); border-radius: 6px;
+  font-family: 'Space Mono', monospace; font-size: .8rem; font-weight: 700;
+  color: var(--bleu); text-align: center; width: 100%;
+}
+.input-row input:focus { outline: none; border-color: var(--vert); }
+.param-row { display: grid; grid-template-columns: 1fr 90px; align-items: center; gap: 8px; margin-top: 4px; }
+.param-row label { font-size: .75rem; color: var(--gris); }
+.param-row input { padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px;
+                   font-family: 'Space Mono', monospace; font-size: .78rem; text-align: center; width: 100%; }
+
+.btn-primary {
+  width: 100%; padding: 10px; margin-top: 10px;
+  background: var(--vert); color: var(--bleu); border: none;
+  border-radius: 8px; font-family: 'Syne', sans-serif; font-size: .9rem; font-weight: 800;
+  cursor: pointer; letter-spacing: .5px;
+  transition: background .2s, transform .1s;
+}
+.btn-primary:hover { background: #0dba8a; transform: translateY(-1px); }
+.btn-primary:disabled { background: var(--gris); color: white; cursor: not-allowed; transform: none; }
+.btn-secondary {
+  width: 100%; padding: 7px; margin-top: 6px;
+  background: #f1f5f9; color: var(--gris); border: 1px solid var(--border);
+  border-radius: 8px; font-family: 'Syne', sans-serif; font-size: .8rem;
+  cursor: pointer;
+}
+.btn-secondary:hover { background: var(--border); }
+
+.state-box { display: flex; flex-direction: column; gap: 6px; }
+.state-row { display: flex; justify-content: space-between; align-items: center;
+             padding: 5px 0; border-bottom: 1px solid var(--border); }
+.state-row label { font-size: .75rem; color: var(--gris); }
+.state-row span  { font-family: 'Space Mono', monospace; font-size: .8rem; font-weight: 700; }
+.w-bar-row { display: grid; grid-template-columns: 55px 1fr 60px; align-items: center; gap: 6px; margin: 2px 0; }
+.w-bar-row span { font-size: .72rem; color: var(--gris); }
+.w-bar-bg { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.w-bar-fill { height: 100%; border-radius: 4px; transition: width .3s; }
+.w-val { font-family: 'Space Mono', monospace; font-size: .7rem; font-weight: 700; text-align: right; }
+
+.charts-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.chart-box { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+.chart-box canvas { max-height: 160px; }
+
+/* ──────────────────────────────────────────────
+   TAB 7 – EXPORT
+────────────────────────────────────────────── */
+.export-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.btn-export {
+  padding: 10px 20px; border: none; border-radius: 8px;
+  font-family: 'Syne', sans-serif; font-size: .85rem; font-weight: 700;
+  cursor: pointer; transition: opacity .2s;
+}
+.btn-export:hover { opacity: .85; }
+.data-table { width: 100%; border-collapse: collapse; font-size: .72rem; font-family: 'Space Mono', monospace; }
+.data-table th { background: var(--bleu); color: white; padding: 7px 10px; text-align: center; white-space: nowrap; }
+.data-table td { padding: 5px 10px; border-bottom: 1px solid var(--border); text-align: center; }
+.data-table tr:nth-child(even) td { background: var(--fond); }
+.data-table-wrap { max-height: 340px; overflow-y: auto; border-radius: 8px; border: 1px solid var(--border); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--fond); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* Section title */
+.section-title { font-size: 1.1rem; font-weight: 800; color: var(--bleu); margin-bottom: 4px; }
+.section-sub   { font-size: .8rem; color: var(--gris); font-style: italic; margin-bottom: 14px; }
+
+/* Responsive grid rows */
+.row { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.row > .card { flex: 1; min-width: 200px; }
+
+/* ──────────────────────────────────────────────
+   RAPPORT MODAL
+────────────────────────────────────────────── */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 1000;
+                 display: none; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal-box { background: var(--code-bg); border: 1px solid #1a3055; border-radius: 12px;
+             padding: 20px; max-width: 600px; width: 90%; max-height: 80vh;
+             overflow-y: auto; color: var(--cyan); font-family: 'Space Mono', monospace; font-size: .78rem; line-height: 1.7; }
+.modal-close { float: right; background: var(--rouge); color: white; border: none;
+               padding: 4px 12px; border-radius: 6px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ SPLASH ═══════════════════ -->
+<div id="splash">
+  <div style="font-size:3.5rem">🌱</div>
+  <h1>SERRE BIOCLIMATIQUE INTELLIGENTE</h1>
+  <p>ORT-IA Expert v2.0 — Dashboard STI2D SIN</p>
+  <small>Lycée ORT Strasbourg 2026</small>
+  <div class="splash-bar-wrap"><div class="splash-bar" id="splash-bar"></div></div>
+  <div class="splash-status" id="splash-status">Initialisation…</div>
+  <div class="splash-features">
+    <span>✅ Réseau de neurones ADALINE — Widrow-Hoff</span>
+    <span>✅ 5 Actionneurs intelligents avec régulation PWM</span>
+    <span>✅ Monitoring temps réel avec jauges animées</span>
+    <span>✅ Profils cultures adaptatifs (Tomate, Laitue…)</span>
+  </div>
+</div>
+
+<!-- ═══════════════════ HEADER ═══════════════════ -->
+<header>
+  <div class="hdr-left">
+    <span style="font-size:1.6rem">🌱</span>
+    <div>
+      <div class="hdr-title">SERRE BIOCLIMATIQUE INTELLIGENTE</div>
+      <div class="hdr-sub">ORT-IA v2.0 — STI2D SIN</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div id="alert-banner">✅ Système nominal</div>
+    <div id="daynight">☀️</div>
+    <div id="clock">--:--:--</div>
+  </div>
+</header>
+
+<!-- ═══════════════════ TABS ═══════════════════ -->
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="showTab('monitoring',this)">📊 Monitoring</button>
+  <button class="tab-btn" onclick="showTab('hardware',this)">🛠️ Hardware</button>
+  <button class="tab-btn" onclick="showTab('organigramme',this)">🔄 Organigramme</button>
+  <button class="tab-btn" onclick="showTab('calcul',this)">🧮 Méthode Calcul</button>
+  <button class="tab-btn" onclick="showTab('firmware',this)">💻 Firmware C++</button>
+  <button class="tab-btn" onclick="showTab('simulation',this)">🚀 Simulation IA</button>
+  <button class="tab-btn" onclick="showTab('export',this)">📁 Export & Rapport</button>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB 1 — MONITORING
+══════════════════════════════════════════════ -->
+<div id="tab-monitoring" class="tab-content active">
+  <!-- Culture bar -->
+  <div class="culture-bar" style="margin-bottom:10px; border-radius:10px">
+    <label>Culture :</label>
+    <select id="culture-select" onchange="onCultureChange()">
+      <option>🍅 Tomate</option>
+      <option>🥬 Laitue</option>
+      <option>🌿 Basilic</option>
+      <option>🥒 Concombre</option>
+      <option>🍓 Fraise</option>
+    </select>
+    <label>Mode :</label>
+    <div class="mode-group">
+      <button class="mode-btn active" onclick="setMode('AUTO',this)">AUTO</button>
+      <button class="mode-btn" onclick="setMode('JOUR',this)">JOUR</button>
+      <button class="mode-btn" onclick="setMode('NUIT',this)">NUIT</button>
+      <button class="mode-btn" onclick="setMode('MANUEL',this)">MANUEL</button>
+    </div>
+    <span class="culture-desc" id="culture-desc">Plante thermophile nécessitant beaucoup de lumière.</span>
+  </div>
+
+  <!-- Gauges -->
+  <div class="card" style="margin-bottom:10px">
+    <div class="card-title">📡 Capteurs Temps Réel</div>
+    <div class="gauges-grid" id="gauges-grid"></div>
+  </div>
+
+  <!-- Actuators -->
+  <div class="card" style="margin-bottom:10px">
+    <div class="card-title">⚡ État des Actionneurs (PWM)</div>
+    <div class="acts-grid" id="acts-grid"></div>
+  </div>
+
+  <!-- Bottom: alerts + chart -->
+  <div class="monitor-bottom">
+    <div class="card">
+      <div class="card-title">🔔 Alertes Système</div>
+      <div class="alert-list" id="alert-list">
+        <div class="alert-item ok">✅ Système initialisé</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📈 Historique Température &amp; Humidité</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;height:130px">
+        <canvas id="chart-live-t"></canvas>
+        <canvas id="chart-live-h"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB 2 — HARDWARE
+══════════════════════════════════════════════ -->
+<div id="tab-hardware" class="tab-content">
+  <div class="section-title">Architecture Matérielle — Wemos D1 R32 (ESP32)</div>
+  <div class="section-sub">Schéma de câblage complet : capteurs → ESP32 → actionneurs</div>
+  <div class="card" style="margin-bottom:12px">
+    <canvas id="hw-canvas" width="1060" height="400" style="width:100%;max-width:1060px;display:block;margin:auto"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">📋 Tableau des Composants</div>
+    <table class="hw-table">
+      <thead><tr><th>Composant</th><th>Modèle</th><th>Interface</th><th>Rôle</th><th>GPIO ESP32</th></tr></thead>
+      <tbody id="hw-table-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB 3 — ORGANIGRAMME
+══════════════════════════════════════════════ -->
+<div id="tab-organigramme" class="tab-content">
+  <div class="section-title">Régulation en Boucle Fermée — Logique de Décision Complète</div>
+  <div class="section-sub">Architecture ADALINE avec feedback capteurs → actionneurs → apprentissage Widrow-Hoff</div>
+  <div class="card">
+    <canvas id="org-canvas" width="1100" height="520" style="width:100%;max-width:1100px;display:block;margin:auto"></canvas>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB 4 — MÉTHODE CALCUL
+══════════════════════════════════════════════ -->
+<div id="tab-calcul" class="tab-content">
+  <div class="section-title">Traitement Mathématique — Neurone ADALINE</div>
+  <div class="section-sub">Normalisation des entrées, somme pondérée, apprentissage Widrow-Hoff</div>
+
+  <div class="formula-section">
+    <h3>① Normalisation des Entrées — Passage en [0, 1]</h3>
+    <div class="formula-row"><div class="f-name">Température</div><div class="f-form">x₁ = (T + 20) / 65</div><div class="f-expl">Plage −20°C à +45°C. L'offset +20 élimine les valeurs négatives.</div></div>
+    <div class="formula-row"><div class="f-name">Humidité Air</div><div class="f-form">x₂ = H_air / 100</div><div class="f-expl">Pourcentage → coefficient décimal entre 0 et 1.</div></div>
+    <div class="formula-row"><div class="f-name">Luminosité</div><div class="f-form">x₃ = Lux / 1000</div><div class="f-expl">Normalisation sur 1 000 Lux (seuil de saturation serre).</div></div>
+    <div class="formula-row"><div class="f-name">Humidité Sol</div><div class="f-form">x₄ = H_sol / 100</div><div class="f-expl">Humidité volumique du sol → entrée neuronale [0, 1].</div></div>
+    <div class="formula-row"><div class="f-name">Vitesse Vent</div><div class="f-form">x₅ = V_vent / 60</div><div class="f-expl">Vent max 60 km/h → [0, 1].</div></div>
+    <div class="formula-row"><div class="f-name">Pluie</div><div class="f-form">x₆ = 0 ou 1</div><div class="f-expl">Entrée binaire directe : 1 si précipitation détectée.</div></div>
+  </div>
+
+  <div class="formula-section">
+    <h3>② Somme Pondérée — Sortie du Neurone ADALINE</h3>
+    <div class="formula-row" style="background:#fff7ed"><div class="f-name">Sortie ADALINE</div><div class="f-form" style="color:#c2410c">Y = Σ(wᵢ · xᵢ) + b</div><div class="f-expl">Σ de i=1 à 6, wᵢ = poids synaptique, b = biais neuronal.</div></div>
+    <div class="formula-row"><div class="f-name">Interprétation</div><div class="f-form">Y ∈ [0, 1]</div><div class="f-expl">Y proche de 1 → action maximale (chauffage ou ventilation forte).</div></div>
+    <div class="formula-row"><div class="f-name">Commande PWM</div><div class="f-form">PWM = |Y| × 255</div><div class="f-expl">Conversion sortie en signal 8 bits pour les actionneurs ESP32.</div></div>
+  </div>
+
+  <div class="formula-section">
+    <h3>③ Apprentissage — Règle LMS de Widrow-Hoff</h3>
+    <div class="formula-row" style="background:#f0fdf4"><div class="f-name">Erreur</div><div class="f-form" style="color:#15803d">ε = Consigne − Y</div><div class="f-expl">Écart entre la valeur cible et la sortie du neurone.</div></div>
+    <div class="formula-row" style="background:#f0fdf4"><div class="f-name">Correction Poids</div><div class="f-form" style="color:#15803d">Δwᵢ = η · ε · xᵢ</div><div class="f-expl">η = taux d'apprentissage (0.025). Règle delta LMS.</div></div>
+    <div class="formula-row" style="background:#f0fdf4"><div class="f-name">Correction Biais</div><div class="f-form" style="color:#15803d">Δb = η · ε</div><div class="f-expl">Le biais est traité comme un poids sur une entrée = 1.</div></div>
+    <div class="formula-row" style="background:#f0fdf4"><div class="f-name">Mise à Jour</div><div class="f-form" style="color:#15803d">wᵢ ← wᵢ + Δwᵢ</div><div class="f-expl">Convergence vers la consigne après ~50–80 cycles.</div></div>
+  </div>
+
+  <div class="formula-section">
+    <h3>④ Consigne Dynamique selon le Mode &amp; la Culture</h3>
+    <div class="formula-row" style="background:#eff6ff"><div class="f-name">Mode Hiver</div><div class="f-form" style="color:#1d4ed8">T° &lt; T_min culture</div><div class="f-expl">Consigne = 0.65 → Chauffage prioritaire</div></div>
+    <div class="formula-row" style="background:#fef9c3"><div class="f-name">Mode Été</div><div class="f-form" style="color:#854d0e">T° &gt; T_max culture</div><div class="f-expl">Consigne = 0.35 → Ventilation + Stores activés</div></div>
+    <div class="formula-row" style="background:#f0fdf4"><div class="f-name">Mode Neutre</div><div class="f-form" style="color:#15803d">T_min ≤ T° ≤ T_max</div><div class="f-expl">Consigne = 0.50 → Maintien homéostatique</div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB 5 — FIRMWARE C++
+══════════════════════════════════════════════ -->
+<div id="tab-firmware" class="tab-content">
+  <div class="code-header">
+    <span>💻 firmware_serre_ia.cpp — ORT-IA v2.0 ESP32</span>
+    <button class="btn-copy" onclick="copyCode()">📋 Copier le code</button>
+  </div>
+  <div id="code-block"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB 6 — SIMULATION IA
+══════════════════════════════════════════════ -->
+<div id="tab-simulation" class="tab-content">
+  <div class="sim-top">
+    <!-- Inputs -->
+    <div class="card">
+      <div class="card-title">📥 Entrées Capteurs</div>
+      <div class="input-grid" id="sim-inputs"></div>
+      <div class="param-row"><label>η (taux app.)</label><input type="number" id="eta" value="0.025" step="0.005" min="0.001" max="0.1"></div>
+      <div class="param-row"><label>Cycles</label><input type="number" id="cycles" value="80" step="10" min="20" max="300"></div>
+      <button class="btn-primary" id="btn-sim" onclick="runSim()">▶ DÉMARRER SIMULATION</button>
+      <button class="btn-secondary" onclick="resetWeights()">🔄 Réinitialiser Poids</button>
+    </div>
+
+    <!-- Neural canvas -->
+    <div class="card" style="display:flex;flex-direction:column;gap:8px">
+      <div class="card-title">🧠 Activité Neuronale</div>
+      <canvas id="neuro-canvas" width="440" height="270" style="width:100%;border-radius:8px;background:#fafbfc"></canvas>
+    </div>
+
+    <!-- State -->
+    <div class="card">
+      <div class="card-title">📊 État Simulation</div>
+      <div class="state-box">
+        <div class="state-row"><label>Mode</label><span id="s-mode" style="color:var(--bleu)">—</span></div>
+        <div class="state-row"><label>Consigne</label><span id="s-consigne">—</span></div>
+        <div class="state-row"><label>Sortie Y</label><span id="s-sortie">—</span></div>
+        <div class="state-row"><label>Erreur ε</label><span id="s-erreur">—</span></div>
+        <div class="state-row"><label>PWM</label><span id="s-pwm">—</span></div>
+      </div>
+      <div style="margin-top:10px;font-size:.75rem;font-weight:700;color:var(--gris)">Poids wᵢ</div>
+      <div id="w-bars" style="margin-top:6px"></div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <div class="chart-box"><div class="card-title" style="font-size:.78rem">Réponse Énergétique (%)</div><canvas id="chart-resp"></canvas></div>
+    <div class="chart-box"><div class="card-title" style="font-size:.78rem">Erreur |ε| de Régulation</div><canvas id="chart-err"></canvas></div>
+    <div class="chart-box"><div class="card-title" style="font-size:.78rem">Évolution des Poids wᵢ</div><canvas id="chart-poids"></canvas></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB 7 — EXPORT
+══════════════════════════════════════════════ -->
+<div id="tab-export" class="tab-content">
+  <div class="section-title">📁 Export &amp; Rapport de Simulation</div>
+  <div class="section-sub">Exportez les résultats de la dernière simulation ADALINE.</div>
+  <div class="export-btns">
+    <button class="btn-export" style="background:var(--vert);color:var(--bleu)" onclick="exportCSV()">📊 Exporter CSV</button>
+    <button class="btn-export" style="background:var(--bleu);color:white" onclick="showWeights()">🔢 Poids Finaux</button>
+    <button class="btn-export" style="background:var(--violet);color:white" onclick="showRapport()">📋 Rapport Texte</button>
+    <button class="btn-export" style="background:var(--gris);color:white" onclick="clearData()">🗑️ Effacer</button>
+  </div>
+  <div class="card">
+    <div class="card-title">Aperçu des données de simulation</div>
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Cycle</th><th>Sortie%</th><th>Consigne%</th><th>Erreur|ε|</th><th>w1 T°</th><th>w2 H</th><th>w3 Lux</th><th>w4 Sol</th><th>w5 Vent</th><th>w6 Pluie</th><th>Biais</th></tr></thead>
+        <tbody id="export-tbody"></tbody>
+      </table>
+    </div>
+    <div id="export-info" style="margin-top:8px;font-size:.78rem;color:var(--gris);font-style:italic">ℹ️ Lancez une simulation pour voir les données ici.</div>
+  </div>
+</div>
+
+<!-- Rapport modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕ Fermer</button>
+    <pre id="modal-content" style="white-space:pre-wrap;margin-top:20px"></pre>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════ -->
+<script>
+// ════════════════════════════════════════════
+// DONNÉES GLOBALES
+// ════════════════════════════════════════════
+const CULTURES = {
+  '🍅 Tomate':   { T_min:18, T_max:27, T_nuit:16, Hum_min:60, Hum_max:80, Lux_min:20, Lux_max:70, Sol_min:55, Sol_max:75, desc:"Plante thermophile nécessitant beaucoup de lumière." },
+  '🥬 Laitue':   { T_min:14, T_max:22, T_nuit:10, Hum_min:70, Hum_max:90, Lux_min:10, Lux_max:40, Sol_min:60, Sol_max:80, desc:"Culture fraîche, sensible à la chaleur excessive." },
+  '🌿 Basilic':  { T_min:20, T_max:30, T_nuit:18, Hum_min:50, Hum_max:70, Lux_min:15, Lux_max:60, Sol_min:50, Sol_max:65, desc:"Aromate méditerranéen, aime la chaleur et le soleil." },
+  '🥒 Concombre':{ T_min:20, T_max:30, T_nuit:18, Hum_min:70, Hum_max:90, Lux_min:25, Lux_max:80, Sol_min:65, Sol_max:80, desc:"Très gourmand en eau et en lumière." },
+  '🍓 Fraise':   { T_min:15, T_max:25, T_nuit:12, Hum_min:65, Hum_max:85, Lux_min:12, Lux_max:50, Sol_min:55, Sol_max:70, desc:"Fruitier délicat, sensible aux excès hydriques." },
+};
+
+const HW_COMPONENTS = [
+  ["Microcontrôleur",   "ESP32 Wemos D1 R32", "WiFi/BLE",   "Cerveau de la serre",             "Tous GPIO"],
+  ["Capteur T°/Hum.",   "DHT22 / AM2302",     "1-Wire",     "Température & Humidité air",       "GPIO 4"],
+  ["Capteur Lumière",   "BH1750",             "I²C",        "Luminosité en Lux",                "SDA/SCL"],
+  ["Capteur Sol",       "Capacitif v2.0",     "ADC",        "Humidité volumique du sol",        "GPIO 34"],
+  ["Anémomètre",        "RS-485 Analogique",  "ADC",        "Vitesse du vent",                  "GPIO 35"],
+  ["Capteur Pluie",     "YL-83",              "ADC",        "Détection précipitation",          "GPIO 32"],
+  ["Relais Chauffage",  "Module 4 relais",    "GPIO",       "Commande résistance 220V",         "GPIO 26"],
+  ["Ventilateur",       "PWM 12V",            "PWM",        "Régulation température",           "GPIO 27"],
+  ["Pompe Irrigation",  "Pompe 5V Micro",     "GPIO/PWM",   "Arrosage automatique",             "GPIO 25"],
+  ["LED Grow",          "Full Spectrum 50W",  "PWM",        "Appoint lumineux",                 "GPIO 33"],
+  ["Servo Stores",      "MG996R",             "PWM",        "Contrôle volets/stores",           "GPIO 13"],
+  ["Afficheur",         "OLED 0.96\" I²C",   "I²C",        "Affichage local des données",      "SDA/SCL"],
+];
+
+const SIM_INPUTS = [
+  { name:"Température (°C)", key:"temp", def:-5.0 },
+  { name:"Humidité Air (%)",  key:"hum",  def:45.0 },
+  { name:"Luminosité (Lux)", key:"lux",  def:250  },
+  { name:"Humidité Sol (%)", key:"sol",  def:30.0 },
+  { name:"Vitesse Vent (km/h)", key:"vent", def:12.0 },
+  { name:"Pluie (0/1)",      key:"pluie",def:0    },
+];
+
+const ACT_DEFS = [
+  { name:"🔥 Chauffage",   color:"#ef4444" },
+  { name:"💨 Ventilation", color:"#3b82f6" },
+  { name:"💧 Irrigation",  color:"#11CAA0" },
+  { name:"💡 LED Grow",    color:"#f59e0b" },
+  { name:"🪟 Stores",      color:"#8b5cf6" },
+];
+
+const GAUGE_DEFS = [
+  { label:"Température", unit:"°C",  min:-10, max:45,  wLo:14, wHi:30,  col:"#3b82f6" },
+  { label:"Hum. Air",    unit:"%",   min:0,   max:100, wLo:50, wHi:85,  col:"#11CAA0" },
+  { label:"Luminosité",  unit:"kLx", min:0,   max:100, wLo:10, wHi:70,  col:"#f59e0b" },
+  { label:"Hum. Sol",    unit:"%",   min:0,   max:100, wLo:55, wHi:80,  col:"#11CAA0" },
+  { label:"Vent",        unit:"km/h",min:0,   max:60,  wLo:0,  wHi:40,  col:"#8b5cf6" },
+  { label:"Pluie",       unit:"",    min:0,   max:1,   wLo:0,  wHi:0.4, col:"#3b82f6" },
+];
+
+// ADALINE state
+let weights = Array.from({length:6}, () => (Math.random()-.5)*.1);
+let bias    = 0;
+let simData = [];
+let isLearning = false;
+let simInterval = null;
+
+// Monitor state
+let currentCulture = '🍅 Tomate';
+let monHist = { t: [], h: [] };
+let monT = 20, monH = 65;
+let monitorInterval = null;
+
+// Chart instances
+let chartLiveT, chartLiveH, chartResp, chartErr, chartPoids;
+
+// ════════════════════════════════════════════
+// SPLASH
+// ════════════════════════════════════════════
+const splashMsgs = [
+  "Chargement du réseau ADALINE…",
+  "Connexion aux capteurs ESP32…",
+  "Calcul des profils cultures…",
+  "Initialisation actionneurs PWM…",
+  "Calibration des algorithmes…",
+  "🌱 Serre prête !",
+];
+let splashStep = 0;
+const splashBar = document.getElementById('splash-bar');
+const splashStatus = document.getElementById('splash-status');
+
+function splashTick() {
+  const prog = (splashStep / (splashMsgs.length * 10)) * 100;
+  splashBar.style.width = Math.min(prog, 100) + '%';
+  if (splashStep % 10 === 0) splashStatus.textContent = splashMsgs[Math.floor(splashStep/10)] || '';
+  splashStep++;
+  if (splashStep <= splashMsgs.length * 10) setTimeout(splashTick, 30);
+  else { splashBar.style.width='100%'; setTimeout(() => document.getElementById('splash').style.display='none', 400); }
+}
+splashTick();
+
+// ════════════════════════════════════════════
+// TABS
+// ════════════════════════════════════════════
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'hardware')     drawHardware();
+  if (id === 'organigramme') drawOrganigramme();
+}
+
+// ════════════════════════════════════════════
+// CLOCK
+// ════════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleDateString('fr-FR') + ' — ' + now.toLocaleTimeString('fr-FR');
+  document.getElementById('daynight').textContent = (now.getHours() >= 7 && now.getHours() < 20) ? '☀️' : '🌙';
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ════════════════════════════════════════════
+// CULTURE
+// ════════════════════════════════════════════
+function onCultureChange() {
+  currentCulture = document.getElementById('culture-select').value;
+  document.getElementById('culture-desc').textContent = CULTURES[currentCulture]?.desc || '';
+}
+onCultureChange();
+
+function setMode(m, btn) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ════════════════════════════════════════════
+// GAUGE DRAWING (Canvas 2D)
+// ════════════════════════════════════════════
+function buildGauges() {
+  const grid = document.getElementById('gauges-grid');
+  grid.innerHTML = '';
+  GAUGE_DEFS.forEach((g, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'gauge-wrap';
+    const cv = document.createElement('canvas');
+    cv.id = `gauge-${i}`;
+    cv.width = 155; cv.height = 130;
+    wrap.appendChild(cv);
+    grid.appendChild(wrap);
+    drawGauge(i, g.min);
+  });
+}
+
+function drawGauge(idx, value) {
+  const g  = GAUGE_DEFS[idx];
+  const cv = document.getElementById(`gauge-${idx}`);
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const cx = W/2, cy = H - 28, r = 52;
+  const pct = Math.max(0, Math.min(1, (value - g.min)/(g.max - g.min)));
+  const inWarn = value < g.wLo || value > g.wHi;
+  const col = inWarn ? '#ef4444' : g.col;
+
+  // Track bg
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, Math.PI, 0);
+  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 13; ctx.stroke();
+
+  // Track fill
+  if (pct > 0) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, Math.PI, Math.PI + pct * Math.PI);
+    ctx.strokeStyle = col; ctx.lineWidth = 13; ctx.stroke();
+  }
+
+  // Needle
+  const ang = Math.PI + pct * Math.PI;
+  const nx = cx + (r-8) * Math.cos(ang), ny = cy + (r-8) * Math.sin(ang);
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(nx, ny);
+  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 2*Math.PI);
+  ctx.fillStyle = '#64748b'; ctx.fill();
+
+  // Value
+  ctx.fillStyle = col;
+  ctx.font = 'bold 13px Space Mono, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${value.toFixed(1)}${g.unit}`, cx, cy - 12);
+
+  // Label
+  ctx.fillStyle = '#64748b';
+  ctx.font = 'bold 10px Syne, sans-serif';
+  ctx.fillText(g.label, cx, H - 8);
+
+  // Min/Max
+  ctx.font = '9px Space Mono, monospace';
+  ctx.fillStyle = '#94a3b8';
+  ctx.textAlign = 'left';  ctx.fillText(g.min, cx - r - 4, cy + 6);
+  ctx.textAlign = 'right'; ctx.fillText(g.max, cx + r + 4, cy + 6);
+}
+
+// ════════════════════════════════════════════
+// ACTUATORS
+// ════════════════════════════════════════════
+function buildActuators() {
+  const grid = document.getElementById('acts-grid');
+  grid.innerHTML = '';
+  ACT_DEFS.forEach((a, i) => {
+    const div = document.createElement('div');
+    div.className = 'act-item';
+    div.innerHTML = `
+      <div class="act-label">${a.name}</div>
+      <div class="act-bar-wrap">
+        <div class="act-bar-fill" id="act-fill-${i}" style="background:${a.color}"></div>
+      </div>
+      <div class="act-pct" id="act-pct-${i}" style="color:${a.color}">0%</div>`;
+    grid.appendChild(div);
+  });
+}
+
+function updateActuators(vals) {
+  vals.forEach((v, i) => {
+    const fill = document.getElementById(`act-fill-${i}`);
+    const pct  = document.getElementById(`act-pct-${i}`);
+    if (fill) fill.style.height = v + '%';
+    if (pct)  pct.textContent = v + '%';
+  });
+}
+
+// ════════════════════════════════════════════
+// MONITOR CHARTS
+// ════════════════════════════════════════════
+function buildLiveCharts() {
+  const mkChart = (id, label, col) => new Chart(document.getElementById(id), {
+    type: 'line',
+    data: { labels: [], datasets: [{ label, data: [], borderColor: col, borderWidth: 2,
+            fill: true, backgroundColor: col+'22', pointRadius: 0, tension: .4 }] },
+    options: { animation: false, responsive: true, maintainAspectRatio: false,
+               plugins: { legend: { display: false } },
+               scales: { x: { display: false }, y: { ticks: { font: { size: 9 } } } } }
+  });
+  chartLiveT = mkChart('chart-live-t', 'Température', '#3b82f6');
+  chartLiveH = mkChart('chart-live-h', 'Humidité',    '#11CAA0');
+}
+
+function updateLiveCharts() {
+  const labels = monHist.t.map((_,i) => i);
+  [chartLiveT, chartLiveH].forEach((ch, idx) => {
+    ch.data.labels = labels;
+    ch.data.datasets[0].data = idx === 0 ? monHist.t : monHist.h;
+    ch.update('none');
+  });
+}
+
+// ════════════════════════════════════════════
+// MONITOR LOOP
+// ════════════════════════════════════════════
+function startMonitor() {
+  monitorInterval = setInterval(() => {
+    monT += (Math.random() - .5);
+    monT  = Math.max(-5, Math.min(42, monT));
+    monH += (Math.random() - .5) * 2;
+    monH  = Math.max(30, Math.min(98, monH));
+    const lux  = Math.abs((Math.random() * 50 + 10));
+    const sol  = 45 + Math.random() * 35;
+    const vent = Math.abs((Math.random() * 20 + 5));
+    const pluie= Math.random() < .05 ? 1 : 0;
+
+    GAUGE_DEFS.forEach((g, i) => {
+      const vals = [monT, monH, lux, sol, vent, pluie];
+      drawGauge(i, +vals[i].toFixed(1));
+    });
+
+    // Compute actuators
+    const c = CULTURES[currentCulture] || CULTURES['🍅 Tomate'];
+    const actVals = computeActuators(monT, monH, lux*1000, sol, vent, pluie, c);
+    updateActuators(actVals);
+
+    // Alerts
+    const alerts = checkAlerts(monT, monH, lux, sol, vent, pluie, c);
+    alerts.forEach(addAlert);
+    const banner = document.getElementById('alert-banner');
+    if (alerts.length) {
+      banner.textContent = `⚠️ ${alerts.length} alerte(s)`;
+      banner.className = 'warn';
+    } else {
+      banner.textContent = '✅ Système nominal';
+      banner.className = '';
+    }
+
+    // History
+    monHist.t.push(+monT.toFixed(1));
+    monHist.h.push(+monH.toFixed(1));
+    if (monHist.t.length > 60) { monHist.t.shift(); monHist.h.shift(); }
+    updateLiveCharts();
+  }, 1200);
+}
+
+function computeActuators(T, H, Lux, Sol, Vent, Pluie, c) {
+  const ch   = T < c.T_min ? Math.min(100, Math.round((c.T_min - T) / c.T_min * 200)) : 0;
+  const ven  = (T > c.T_max || H > c.Hum_max) ? Math.min(100, Math.round(Math.max(0,T-c.T_max)*10 + Math.max(0,H-c.Hum_max)*1.5)) : 0;
+  const irr  = (Sol < c.Sol_min && !Pluie) ? Math.min(100, Math.round((c.Sol_min-Sol)*2)) : 0;
+  const lux_k = Lux/1000;
+  const led  = lux_k < c.Lux_min ? Math.min(100, Math.round((c.Lux_min-lux_k)*3)) : 0;
+  const str  = (lux_k > c.Lux_max || Vent > 40) ? Math.min(100, Math.round(Math.max((lux_k-c.Lux_max)*5,(Vent-40)*3))) : 0;
+  return [ch, ven, irr, led, str];
+}
+
+function checkAlerts(T, H, Lux, Sol, Vent, Pluie, c) {
+  const ts = new Date().toLocaleTimeString('fr-FR');
+  const a = [];
+  if (T < c.T_min - 3) a.push(`[${ts}] ❄️ TEMPÉRATURE CRITIQUE : ${T.toFixed(1)}°C`);
+  if (T > c.T_max + 3) a.push(`[${ts}] 🔥 SURCHAUFFE : ${T.toFixed(1)}°C`);
+  if (H > 92)          a.push(`[${ts}] 💧 HUMIDITÉ EXCESSIVE : ${H.toFixed(1)}%`);
+  if (Sol < 35)        a.push(`[${ts}] 🏜️ SOL TROP SEC : ${Sol.toFixed(1)}%`);
+  if (Vent > 45)       a.push(`[${ts}] 🌪️ VENT DANGEREUX : ${Vent.toFixed(1)} km/h`);
+  if (Pluie)           a.push(`[${ts}] 🌧️ PRÉCIPITATION DÉTECTÉE`);
+  return a;
+}
+
+function addAlert(msg) {
+  const list = document.getElementById('alert-list');
+  const div  = document.createElement('div');
+  div.className = 'alert-item';
+  div.textContent = msg;
+  list.insertBefore(div, list.firstChild);
+  if (list.children.length > 40) list.removeChild(list.lastChild);
+}
+
+// ════════════════════════════════════════════
+// HARDWARE DIAGRAM
+// ════════════════════════════════════════════
+function buildHWTable() {
+  const tb = document.getElementById('hw-table-body');
+  tb.innerHTML = '';
+  HW_COMPONENTS.forEach(row => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = row.map(c => `<td>${c}</td>`).join('');
+    tb.appendChild(tr);
+  });
+}
+
+function drawHardware() {
+  const cv  = document.getElementById('hw-canvas');
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+
+  // Helper
+  const rect = (x,y,w,h,fill,stroke='black') => {
+    ctx.fillStyle=fill; ctx.strokeStyle=stroke; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.roundRect(x,y,w,h,6); ctx.fill(); ctx.stroke();
+  };
+  const txt = (x,y,t,size=10,col='white',bold=false,align='center') => {
+    ctx.fillStyle=col; ctx.font=`${bold?'bold ':''}${size}px Space Mono, monospace`;
+    ctx.textAlign=align; ctx.textBaseline='middle'; ctx.fillText(t,x,y);
+  };
+  const line = (x1,y1,x2,y2,col,dash=[]) => {
+    ctx.strokeStyle=col; ctx.lineWidth=2; ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    ctx.setLineDash([]);
+  };
+
+  // ESP32 central
+  rect(390,100,270,220,'#003366','#003366');
+  txt(525,145,'ESP32',14,'white',true);
+  txt(525,168,'Wemos D1 R32',9,'#33CCFF');
+  const chips = ['WiFi','BLE','ADC','PWM','I²C','UART'];
+  chips.forEach((c,i)=>{
+    const bx=405+(i%3)*86, by=190+(Math.floor(i/3)*40);
+    rect(bx,by,76,28,'#1a4080','#33CCFF');
+    txt(bx+38,by+14,c,8,'#33CCFF');
+  });
+
+  // Sensors left
+  const sensors=[
+    ['DHT22\nT°/Hum.', 40, 55, '#11CAA0', 'GPIO 4'],
+    ['BH1750\nLumière', 40, 145, '#f59e0b', 'I²C'],
+    ['Sol\nCapacitif',  40, 235, '#8b5cf6', 'GPIO 34'],
+    ['Pluie\nYL-83',   40, 325, '#3b82f6', 'GPIO 32'],
+    ['Vent\nAnémo.',   40, 390, '#0891b2', 'GPIO 35'],
+  ];
+  sensors.forEach(([lbl,x,y,col,gpio])=>{
+    rect(x,y,110,50,col);
+    lbl.split('\n').forEach((t,i)=>txt(x+55,y+18+i*16,t,8,'white',true));
+    line(x+110,y+25,390,y+25,col,[5,3]);
+    const mx=Math.round((x+110+390)/2);
+    rect(mx-28,y+10,56,18,'white',col);
+    txt(mx,y+19,gpio,7,col,false);
+  });
+
+  // Actuators right
+  const acts=[
+    ['Chauffage\n220V',  720, 55,  '#ef4444', 'GPIO 26'],
+    ['Ventilation\nPWM', 720, 145, '#3b82f6', 'GPIO 27'],
+    ['Irrigation\nPompe',720, 235, '#11CAA0', 'GPIO 25'],
+    ['LED\nGrow 50W',   720, 325, '#f59e0b', 'GPIO 33'],
+    ['Stores\nServo',   720, 390, '#8b5cf6', 'GPIO 13'],
+  ];
+  acts.forEach(([lbl,x,y,col,gpio])=>{
+    rect(x,y,110,50,col);
+    lbl.split('\n').forEach((t,i)=>txt(x+55,y+18+i*16,t,8,'white',true));
+    line(660,y+25,x,y+25,col,[5,3]);
+    const mx=Math.round((660+x)/2);
+    rect(mx-28,y+10,56,18,'white',col);
+    txt(mx,y+19,gpio,7,col,false);
+  });
+
+  // Legend
+  txt(530,375,'━━ Capteur     ╍╍ Actionneur     ■ Module',9,'#64748b');
+}
+
+// ════════════════════════════════════════════
+// ORGANIGRAMME
+// ════════════════════════════════════════════
+function drawOrganigramme() {
+  const cv  = document.getElementById('org-canvas');
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+
+  const bx = (x,y,w,h,fill,tlines,tc='white',fs=9) => {
+    ctx.fillStyle=fill; ctx.strokeStyle='#334466'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.roundRect(x,y,w,h,6); ctx.fill(); ctx.stroke();
+    tlines.forEach((t,i)=>{
+      ctx.fillStyle=tc; ctx.font=`bold ${fs}px Syne,sans-serif`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(t, x+w/2, y+h/(tlines.length+1)*(i+1));
+    });
+  };
+  const arr = (x1,y1,x2,y2,col='#334466',dash=[]) => {
+    ctx.strokeStyle=col; ctx.lineWidth=2; ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    ctx.setLineDash([]);
+    // Arrow head
+    const ang=Math.atan2(y2-y1,x2-x1);
+    ctx.fillStyle=col;
+    ctx.beginPath();
+    ctx.moveTo(x2,y2);
+    ctx.lineTo(x2-10*Math.cos(ang-0.4),y2-10*Math.sin(ang-0.4));
+    ctx.lineTo(x2-10*Math.cos(ang+0.4),y2-10*Math.sin(ang+0.4));
+    ctx.closePath(); ctx.fill();
+  };
+  const lbl = (x,y,t,col='#64748b') => {
+    ctx.fillStyle=col; ctx.font='8px Syne,sans-serif'; ctx.textAlign='center'; ctx.fillText(t,x,y);
+  };
+
+  // Blocks row 1
+  bx(10,230,130,55,'#003366',['CONSIGNE','Culture + Mode']);
+  bx(190,230,140,55,'#475569',['COMPARATEUR','Erreur ε = C − Y']);
+  bx(385,220,145,75,'#11CAA0',['NEURONE','ADALINE','Σ wᵢ·xᵢ + b']);
+  // Diamond decision
+  const dx=595,dy=232,dw=120,dh=60;
+  ctx.fillStyle='#3b82f6'; ctx.strokeStyle='#334466'; ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(dx+dw/2,dy); ctx.lineTo(dx+dw,dy+dh/2);
+  ctx.lineTo(dx+dw/2,dy+dh); ctx.lineTo(dx,dy+dh/2);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='white'; ctx.font='bold 8px Syne,sans-serif'; ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText('T°<T_min?',dx+dw/2,dy+dh/2-6);
+  ctx.fillText('T°>T_max?',dx+dw/2,dy+dh/2+6);
+
+  // Actuator boxes bottom
+  const actDefs=[
+    {x:80,  col:'#ef4444', lbl:['🔥','CHAUFFE']},
+    {x:220, col:'#3b82f6', lbl:['💨','VENTIL.']},
+    {x:360, col:'#11CAA0', lbl:['💧','IRRIG.']},
+    {x:500, col:'#f59e0b', lbl:['💡','LED']},
+    {x:640, col:'#8b5cf6', lbl:['🪟','STORES']},
+  ];
+  actDefs.forEach(a => {
+    bx(a.x,410,100,60,a.col,a.lbl,'white',9);
+    arr(655,292,a.x+50,410,a.col);
+  });
+
+  // Capteurs block
+  bx(855,228,145,60,'#7c3aed',['CAPTEURS','ESP32','Acquisition']);
+  arr(715,262,855,262,'#334466');
+
+  // Arrows row 1
+  arr(140,257,190,257);
+  arr(330,257,385,257);
+  arr(530,257,595,257);
+
+  // Feedback loop
+  ctx.strokeStyle='#11CAA0'; ctx.lineWidth=2; ctx.setLineDash([6,3]);
+  ctx.beginPath();
+  ctx.moveTo(928,288); ctx.lineTo(928,370);
+  ctx.lineTo(260,370); ctx.lineTo(260,285);
+  ctx.stroke(); ctx.setLineDash([]);
+  arr(260,285,260,285,'#11CAA0');
+  lbl(600,360,'↩ Boucle de Feedback permanente','#11CAA0');
+
+  // Apprentissage
+  bx(385,105,145,55,'#f59e0b',['APPRENTISSAGE','Widrow-Hoff','Δw = η·ε·x'],'#003366',8);
+  arr(457,220,457,160,'#f59e0b');
+  lbl(500,190,'Mise à jour wᵢ','#f59e0b');
+
+  // Legend
+  const leg=[['#003366','Consigne'],['#11CAA0','Neurone/Feedback'],['#ef4444','Chauffage'],['#3b82f6','Ventilation'],['#f59e0b','Apprentissage'],['#7c3aed','Capteurs']];
+  leg.forEach(([col,t],i)=>{
+    ctx.fillStyle=col; ctx.strokeStyle='black'; ctx.lineWidth=1;
+    ctx.fillRect(780+Math.floor(i/3)*150,110+(i%3)*22,12,12);
+    ctx.strokeRect(780+Math.floor(i/3)*150,110+(i%3)*22,12,12);
+    ctx.fillStyle='#1e293b'; ctx.font='8px Syne,sans-serif'; ctx.textAlign='left';
+    ctx.fillText(t,796+Math.floor(i/3)*150,121+(i%3)*22);
+  });
+}
+
+// ════════════════════════════════════════════
+// FIRMWARE CODE (with syntax highlighting)
+// ════════════════════════════════════════════
+const FIRMWARE = `// ============================================================
+// firmware_serre_ia.cpp — ORT-IA v2.0
+// STI2D SIN — Lycée ORT Strasbourg 2026
+// Neurone ADALINE + 5 Actionneurs PWM
+// ============================================================
+
+#include <Arduino.h>
+#include <DHT.h>
+#include <BH1750.h>
+#include <Wire.h>
+#include <Adafruit_SSD1306.h>
+
+// ---- Définitions GPIO ----
+#define DHT_PIN       4
+#define DHT_TYPE      DHT22
+#define SOL_PIN       34
+#define VENT_PIN      35
+#define PLUIE_PIN     32
+#define CH_PIN        26    // Relais Chauffage
+#define VENTIL_PIN    27    // Ventilateur PWM
+#define POMPE_PIN     25    // Pompe irrigation
+#define LED_PIN       33    // LED Grow
+#define SERVO_PIN     13    // Servo stores
+
+// ---- Paramètres ADALINE ----
+const int    N_INPUTS      = 6;
+const float  LEARNING_RATE = 0.025f;
+const int    PWM_FREQ      = 5000;
+const int    PWM_BITS      = 8;
+
+struct CultureProfile {
+  float T_min, T_max, T_nuit;
+  float Hum_min, Hum_max;
+  float Sol_min, Sol_max;
+  float Lux_min, Lux_max;
+};
+
+const CultureProfile TOMATE = {18,27,16, 60,80, 55,75, 20000,70000};
+const CultureProfile* culture = &TOMATE;
+
+DHT dht(DHT_PIN, DHT_TYPE);
+BH1750 lightMeter;
+Adafruit_SSD1306 display(128,64,&Wire,-1);
+
+float W[N_INPUTS] = {0.01f,-0.02f,0.01f,-0.01f,0.02f,-0.01f};
+float bias = 0.0f;
+float X[N_INPUTS];
+float Y_out = 0.0f;
+float consigne = 0.50f;
+
+// ============================================================
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  dht.begin();
+  lightMeter.begin();
+  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+
+  // Config PWM canaux ledc
+  ledcSetup(0, PWM_FREQ, PWM_BITS);  // Ventilateur
+  ledcSetup(1, PWM_FREQ, PWM_BITS);  // LED Grow
+  ledcSetup(2, PWM_FREQ, PWM_BITS);  // Pompe
+  ledcSetup(3, 50, 16);              // Servo 50 Hz
+
+  ledcAttachPin(VENTIL_PIN, 0);
+  ledcAttachPin(LED_PIN,    1);
+  ledcAttachPin(POMPE_PIN,  2);
+  ledcAttachPin(SERVO_PIN,  3);
+  pinMode(CH_PIN, OUTPUT);
+  Serial.println("=== ORT-IA Serre v2.0 — Prêt ===");
+}
+
+// ============================================================
+void loop() {
+  // 1. ACQUISITION
+  float T   = dht.readTemperature();
+  float H   = dht.readHumidity();
+  float Lux = lightMeter.readLightLevel();
+  float Sol = readSoil();
+  float Wind= readWind();
+  bool  Rain= readRain();
+
+  if (isnan(T) || isnan(H)) { delay(2000); return; }
+
+  // 2. NORMALISATION
+  X[0] = constrain((T  +20.0f)/65.0f, 0,1);
+  X[1] = constrain(H/100.0f,          0,1);
+  X[2] = constrain(Lux/1000.0f,       0,1);
+  X[3] = constrain(Sol/100.0f,        0,1);
+  X[4] = constrain(Wind/60.0f,        0,1);
+  X[5] = Rain ? 1.0f : 0.0f;
+
+  // 3. FORWARD PASS ADALINE
+  float sum = bias;
+  for (int i=0; i<N_INPUTS; i++) sum += W[i]*X[i];
+  Y_out = constrain(sum, 0.0f, 1.0f);
+
+  // 4. CONSIGNE DYNAMIQUE
+  if      (T < culture->T_min) consigne = 0.65f;
+  else if (T > culture->T_max) consigne = 0.35f;
+  else                         consigne = 0.50f;
+
+  // 5. APPRENTISSAGE Widrow-Hoff
+  float error = consigne - Y_out;
+  for (int i=0; i<N_INPUTS; i++) W[i] += LEARNING_RATE * error * X[i];
+  bias += LEARNING_RATE * error;
+
+  // 6. COMMANDE ACTIONNEURS
+  digitalWrite(CH_PIN, T < culture->T_min - 1.0f ? HIGH : LOW);
+
+  int pwm_ven = 0;
+  if (T > culture->T_max || H > culture->Hum_max)
+    pwm_ven = constrain((T-culture->T_max)*15+(H-culture->Hum_max)*2, 0, 255);
+  ledcWrite(0, pwm_ven);
+
+  int pwm_led = (Lux < culture->Lux_min) ?
+    constrain((culture->Lux_min-Lux)/culture->Lux_min*255, 0, 255) : 0;
+  ledcWrite(1, pwm_led);
+
+  int pwm_pmp = (Sol < culture->Sol_min && !Rain) ?
+    constrain((culture->Sol_min-Sol)/culture->Sol_min*200, 0, 255) : 0;
+  ledcWrite(2, pwm_pmp);
+
+  int angle = (Lux > culture->Lux_max || Wind > 40) ?
+    constrain(max((Lux-culture->Lux_max)/culture->Lux_max,(Wind-40)/20)*180,0,180) : 0;
+  ledcWrite(3, map(angle, 0,180, 3276,6553));
+
+  Serial.printf("T=%.1f H=%.1f Lux=%.0f Y=%.3f e=%.4f\\n",T,H,Lux,Y_out,error);
+  delay(1000);
+}
+
+float readSoil()  { return 100.0f - (analogRead(SOL_PIN)/4095.0f*100.0f); }
+float readWind()  { return (analogRead(VENT_PIN)/4095.0f)*60.0f; }
+bool  readRain()  { return analogRead(PLUIE_PIN) > 2000; }`;
+
+function renderFirmware() {
+  const el = document.getElementById('code-block');
+  // Simple syntax highlighting
+  let html = FIRMWARE
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    // Comments
+    .replace(/(\/\/[^\n]*)/g,'<span class="cm">$1</span>')
+    .replace(/(\/\*[\s\S]*?\*\/)/g,'<span class="cm">$1</span>')
+    // Strings
+    .replace(/"([^"]*)"/g,'"<span class="str">$1</span>"')
+    // Keywords
+    .replace(/\b(void|float|int|bool|const|struct|return|if|else|for|true|false|HIGH|LOW|nullptr)\b/g,'<span class="kw">$1</span>')
+    // Preprocessor
+    .replace(/(#include|#define)/g,'<span class="kw">$1</span>')
+    // Numbers
+    .replace(/\b(\d+\.?\d*f?)\b/g,'<span class="num">$1</span>')
+    // Functions
+    .replace(/\b(setup|loop|ledcSetup|ledcAttachPin|ledcWrite|pinMode|digitalWrite|analogRead|Serial\.\w+|constrain|map|max|min|isnan|delay|Wire\.\w+|dht\.\w+|lightMeter\.\w+|display\.\w+)\b/g,'<span class="fn">$1</span>');
+  el.innerHTML = html;
+}
+
+function copyCode() {
+  navigator.clipboard.writeText(FIRMWARE).then(() => alert('✅ Code copié dans le presse-papiers !'));
+}
+
+// ════════════════════════════════════════════
+// SIMULATION INPUTS
+// ════════════════════════════════════════════
+function buildSimInputs() {
+  const grid = document.getElementById('sim-inputs');
+  grid.innerHTML = '';
+  SIM_INPUTS.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'input-row';
+    row.innerHTML = `<label>${s.name}</label><input type="number" id="in-${s.key}" value="${s.def}" step="any">`;
+    grid.appendChild(row);
+  });
+
+  // Weight bars
+  const wb = document.getElementById('w-bars');
+  wb.innerHTML = '';
+  const wLabels=['T°','H_air','Lux','Sol','Vent','Pluie'];
+  const wCols=['#3b82f6','#11CAA0','#f59e0b','#8b5cf6','#ef4444','#64748b'];
+  wLabels.forEach((l,i)=>{
+    const row=document.createElement('div');
+    row.className='w-bar-row';
+    row.innerHTML=`<span>w${i+1} ${l}</span>
+      <div class="w-bar-bg"><div class="w-bar-fill" id="wb-${i}" style="background:${wCols[i]};width:0"></div></div>
+      <div class="w-val" id="wv-${i}" style="color:${wCols[i]}">0.000</div>`;
+    wb.appendChild(row);
+  });
+}
+
+// ════════════════════════════════════════════
+// SIM CHARTS
+// ════════════════════════════════════════════
+function buildSimCharts() {
+  const mkLine = (id, datasets) => new Chart(document.getElementById(id),{
+    type:'line',
+    data:{ labels:[], datasets },
+    options:{ animation:false, responsive:true, maintainAspectRatio:false,
+              plugins:{ legend:{ display:true, labels:{ font:{size:8}, boxWidth:10 } } },
+              scales:{ x:{ display:false }, y:{ ticks:{ font:{size:8} } } } }
+  });
+
+  chartResp = mkLine('chart-resp',[
+    { label:'Consigne', data:[], borderColor:'#94a3b8', borderDash:[5,3], borderWidth:1.5, pointRadius:0, fill:false },
+    { label:'Sortie IA',data:[], borderColor:'#3b82f6', borderWidth:2.5, pointRadius:0, fill:true, backgroundColor:'#3b82f622', tension:.3 }
+  ]);
+  chartErr = mkLine('chart-err',[
+    { label:'|ε|', data:[], borderColor:'#ef4444', borderWidth:2, pointRadius:0, fill:true, backgroundColor:'#ef444422', tension:.3 }
+  ]);
+
+  const wCols=['#3b82f6','#11CAA0','#f59e0b','#8b5cf6','#ef4444','#64748b'];
+  const wLbls=['T°','H_air','Lux','Sol','Vent','Pluie'];
+  chartPoids = mkLine('chart-poids', wLbls.map((l,i)=>({
+    label:l, data:[], borderColor:wCols[i], borderWidth:1.5, pointRadius:0, fill:false, tension:.3
+  })));
+}
+
+// ════════════════════════════════════════════
+// ADALINE SIMULATION
+// ════════════════════════════════════════════
+function resetWeights() {
+  weights = Array.from({length:6},()=>(Math.random()-.5)*.1);
+  bias=0;
+  alert('🔄 Poids et biais réinitialisés aléatoirement.');
+}
+
+function runSim() {
+  if (isLearning) return;
+
+  // Read inputs (safe — main thread, no worker)
+  const vals = SIM_INPUTS.map(s => parseFloat(document.getElementById('in-'+s.key).value) || 0);
+  const eta   = parseFloat(document.getElementById('eta').value) || 0.025;
+  const ncyc  = parseInt(document.getElementById('cycles').value) || 80;
+  const cultNm= document.getElementById('culture-select').value;
+
+  const tRaw = vals[0];
+  const X = [
+    (tRaw+20)/65,
+    vals[1]/100,
+    vals[2]/1000,
+    vals[3]/100,
+    vals[4]/60,
+    vals[5]
+  ].map(v=>Math.max(0,Math.min(1,v)));
+
+  const c = CULTURES[cultNm] || CULTURES['🍅 Tomate'];
+  let target, modeTxt, modeCol;
+  if (tRaw < c.T_min) {
+    target=0.65; modeTxt=`❄️ HIVER (< ${c.T_min}°C)`; modeCol='#3b82f6';
+  } else if (tRaw > c.T_max) {
+    target=0.35; modeTxt=`☀️ ÉTÉ (> ${c.T_max}°C)`; modeCol='#ef4444';
+  } else {
+    target=0.50; modeTxt=`🌿 NEUTRE [${c.T_min}–${c.T_max}°C]`; modeCol='#11CAA0';
+  }
+
+  isLearning=true;
+  simData=[];
+  const btn=document.getElementById('btn-sim');
+  btn.disabled=true; btn.textContent='⏳ Simulation…';
+
+  // Reset charts
+  [chartResp,chartErr,chartPoids].forEach(ch=>{ ch.data.labels=[];
+    ch.data.datasets.forEach(d=>d.data=[]); ch.update('none'); });
+
+  // Weight history arrays (one per weight)
+  const wHist=weights.map(()=>[]);
+
+  let epoch=0;
+  simInterval=setInterval(()=>{
+    if (epoch >= ncyc) {
+      clearInterval(simInterval);
+      isLearning=false;
+      btn.disabled=false; btn.textContent='▶ DÉMARRER SIMULATION';
+      populateExportTable();
+      return;
+    }
+
+    // Forward
+    let out = weights.reduce((s,w,i)=>s+w*X[i],bias);
+    out = Math.max(0,Math.min(1,out));
+    const err = target - out;
+
+    // Update weights
+    weights=weights.map((w,i)=>w+eta*err*X[i]);
+    bias+=eta*err;
+
+    // Record
+    weights.forEach((w,i)=>wHist[i].push(+w.toFixed(5)));
+    simData.push({cycle:epoch+1,sortie:+(out*100).toFixed(2),consigne:+(target*100).toFixed(2),
+                  erreur:+Math.abs(err).toFixed(5),...weights.reduce((o,w,i)=>({...o,[`w${i+1}`]:+w.toFixed(5)}),{}),bias:+bias.toFixed(5)});
+
+    // Update state panel
+    document.getElementById('s-mode').textContent=modeTxt;
+    document.getElementById('s-mode').style.color=modeCol;
+    document.getElementById('s-consigne').textContent=`${(target*100).toFixed(1)}%`;
+    document.getElementById('s-sortie').textContent=`${(out*100).toFixed(2)}%`;
+    const errEl=document.getElementById('s-erreur');
+    errEl.textContent=err.toFixed(5); errEl.style.color=Math.abs(err)>0.05?'#ef4444':'#11CAA0';
+    document.getElementById('s-pwm').textContent=`${Math.round(Math.abs(out)*255)}/255 = ${Math.round(out*100)}%`;
+
+    // Weight bars
+    weights.forEach((w,i)=>{
+      const bar=document.getElementById(`wb-${i}`);
+      const val=document.getElementById(`wv-${i}`);
+      if(bar) bar.style.width=Math.min(100,Math.abs(w)*500)+'%';
+      if(val){ val.textContent=(w>=0?'+':'')+w.toFixed(4); val.style.color=w>=0?'#11CAA0':'#ef4444'; }
+    });
+
+    // Draw neuron
+    drawNeuron(out,target,modeCol,epoch+1);
+
+    // Update charts
+    const lbl=epoch+1;
+    chartResp.data.labels.push(lbl);
+    chartResp.data.datasets[0].data.push(+(target*100).toFixed(1));
+    chartResp.data.datasets[1].data.push(+(out*100).toFixed(2));
+    chartResp.data.datasets[1].borderColor=modeCol;
+    chartResp.data.datasets[1].backgroundColor=modeCol+'22';
+
+    chartErr.data.labels.push(lbl);
+    chartErr.data.datasets[0].data.push(+Math.abs(err).toFixed(5));
+
+    chartPoids.data.labels.push(lbl);
+    wHist.forEach((h,i)=>{ if(h.length>0) chartPoids.data.datasets[i].data.push(h[h.length-1]); });
+
+    [chartResp,chartErr,chartPoids].forEach(ch=>ch.update('none'));
+
+    epoch++;
+  }, 50);
+}
+
+// ════════════════════════════════════════════
+// NEURAL NET CANVAS
+// ════════════════════════════════════════════
+function drawNeuron(out, target, modeCol, cycle) {
+  const cv  = document.getElementById('neuro-canvas');
+  const ctx = cv.getContext('2d');
+  const W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#003366'; ctx.font='bold 10px Syne,sans-serif';
+  ctx.textAlign='center'; ctx.fillText(`ADALINE — Cycle ${cycle}`,W/2,16);
+
+  const labels=['T°','H_air','Lux','Sol','Vent','Pluie'];
+  const cols=['#3b82f6','#11CAA0','#f59e0b','#8b5cf6','#ef4444','#64748b'];
+  const cx=200, cy=135;
+
+  weights.forEach((w,i)=>{
+    const y=30+i*37;
+    const lw=Math.max(1,Math.abs(w)*50);
+    const lc=w>=0?'#11CAA0':'#ef4444';
+
+    // Input node
+    ctx.beginPath(); ctx.arc(40,y,13,0,2*Math.PI);
+    ctx.fillStyle='white'; ctx.fill();
+    ctx.strokeStyle='#003366'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='#003366'; ctx.font=`bold 8px Space Mono,monospace`;
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(labels[i],40,y);
+
+    // Synapse
+    ctx.beginPath(); ctx.moveTo(53,y); ctx.lineTo(cx-18,cy);
+    ctx.strokeStyle=lc; ctx.lineWidth=lw; ctx.globalAlpha=.7; ctx.stroke(); ctx.globalAlpha=1;
+
+    // Weight label
+    const mx=53+(cx-18-53)*.38, my=y+(cy-y)*.38;
+    ctx.fillStyle=lc; ctx.font='7px Space Mono,monospace'; ctx.textAlign='center';
+    ctx.fillText((w>=0?'+':'')+w.toFixed(3),mx,my-7);
+  });
+
+  // Neuron body
+  ctx.beginPath(); ctx.arc(cx,cy,22,0,2*Math.PI);
+  ctx.fillStyle='white'; ctx.fill();
+  ctx.strokeStyle='#003366'; ctx.lineWidth=3; ctx.stroke();
+  ctx.fillStyle='#003366'; ctx.font='bold 16px Syne,sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('Σ',cx,cy);
+
+  // Output arrow
+  ctx.beginPath(); ctx.moveTo(cx+22,cy); ctx.lineTo(cx+80,cy);
+  ctx.strokeStyle=modeCol; ctx.lineWidth=3; ctx.stroke();
+  // Arrow head
+  ctx.fillStyle=modeCol;
+  ctx.beginPath(); ctx.moveTo(cx+80,cy);
+  ctx.lineTo(cx+74,cy-5); ctx.lineTo(cx+74,cy+5); ctx.closePath(); ctx.fill();
+
+  // Output box
+  ctx.fillStyle=modeCol; ctx.strokeStyle='black'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.roundRect(cx+82,cy-22,80,44,6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='white'; ctx.font='bold 14px Space Mono,monospace';
+  ctx.fillText(`${(out*100).toFixed(1)}%`,cx+122,cy-4);
+  ctx.font='8px Syne,sans-serif';
+  ctx.fillText(`PWM:${Math.round(out*255)}`,cx+122,cy+12);
+
+  // Error & bias
+  ctx.fillStyle='#ef4444'; ctx.font='8px Space Mono,monospace'; ctx.textAlign='center';
+  ctx.fillText(`ε=${(target-out).toFixed(4)}`,cx+122,cy+34);
+  ctx.fillStyle='#8b5cf6';
+  ctx.fillText(`b=${bias.toFixed(4)}`,cx,cy+40);
+}
+
+// ════════════════════════════════════════════
+// EXPORT
+// ════════════════════════════════════════════
+function populateExportTable() {
+  const tbody=document.getElementById('export-tbody');
+  tbody.innerHTML='';
+  simData.forEach(d=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${d.cycle}</td><td>${d.sortie}</td><td>${d.consigne}</td><td>${d.erreur}</td>
+      <td>${d.w1}</td><td>${d.w2}</td><td>${d.w3}</td><td>${d.w4}</td><td>${d.w5}</td><td>${d.w6}</td><td>${d.bias}</td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('export-info').textContent=`✅ ${simData.length} cycles affichés.`;
+}
+
+function exportCSV() {
+  if (!simData.length) { alert('⚠️ Lancez une simulation d\'abord !'); return; }
+  const keys=Object.keys(simData[0]);
+  const csv=[keys.join(','),...simData.map(r=>keys.map(k=>r[k]).join(','))].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`serre_sim_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.csv`;
+  a.click();
+}
+
+function showWeights() {
+  if (!simData.length) { alert('⚠️ Lancez une simulation d\'abord !'); return; }
+  const labels=['T°','H_air','Lux','Sol','Vent','Pluie'];
+  let msg='Poids finaux du neurone ADALINE :\n' + '─'.repeat(38) + '\n';
+  weights.forEach((w,i)=>msg+=`  w${i+1} (${labels[i].padEnd(8)}) = ${(w>=0?'+':'')}${w.toFixed(6)}  ${w>=0?'▲':'▼'}\n`);
+  msg+=`\n  biais (b)  = ${(bias>=0?'+':'')}${bias.toFixed(6)}\n`;
+  msg+='─'.repeat(38)+'\n';
+  msg+=`  Taux η = ${document.getElementById('eta').value}`;
+  document.getElementById('modal-content').textContent=msg;
+  document.getElementById('modal').classList.add('open');
+}
+
+function showRapport() {
+  if (!simData.length) { alert('⚠️ Lancez une simulation d\'abord !'); return; }
+  const first=simData[0], last=simData[simData.length-1];
+  const reduc=((1-last.erreur/Math.max(first.erreur,1e-9))*100).toFixed(1);
+  const conv=last.erreur<0.02?'✅ Convergence atteinte':'⚠️ En cours de convergence';
+  const rapport=
+`╔══════════════════════════════════════════════════════╗
+║    RAPPORT SERRE BIOCLIMATIQUE — ORT-IA v2.0        ║
+║    ${new Date().toLocaleString('fr-FR').padEnd(38)}║
+╠══════════════════════════════════════════════════════╣
+  Culture : ${document.getElementById('culture-select').value}
+  Cycles  : ${simData.length}
+  Taux η  : ${document.getElementById('eta').value}
+╠══════════════════════════════════════════════════════╣
+  RÉSULTATS :
+  ► Sortie initiale  : ${first.sortie}%
+  ► Sortie finale    : ${last.sortie}%
+  ► Consigne cible   : ${last.consigne}%
+  ► Erreur initiale  : ${first.erreur}
+  ► Erreur finale    : ${last.erreur}
+  ► Réduction erreur : ${reduc}%
+╠══════════════════════════════════════════════════════╣
+  POIDS FINAUX :
+  w1 (T°)    = ${weights[0].toFixed(5)}
+  w2 (H_air) = ${weights[1].toFixed(5)}
+  w3 (Lux)   = ${weights[2].toFixed(5)}
+  w4 (Sol)   = ${weights[3].toFixed(5)}
+  w5 (Vent)  = ${weights[4].toFixed(5)}
+  w6 (Pluie) = ${weights[5].toFixed(5)}
+  biais (b)  = ${bias.toFixed(5)}
+╠══════════════════════════════════════════════════════╣
+  ${conv}
+╚══════════════════════════════════════════════════════╝`;
+  document.getElementById('modal-content').textContent=rapport;
+  document.getElementById('modal').classList.add('open');
+}
+
+function clearData() {
+  simData=[];
+  document.getElementById('export-tbody').innerHTML='';
+  document.getElementById('export-info').textContent='ℹ️ Historique effacé.';
+}
+
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
+window.addEventListener('load', () => {
+  buildGauges();
+  buildActuators();
+  buildLiveCharts();
+  buildSimInputs();
+  buildSimCharts();
+  buildHWTable();
+  renderFirmware();
+  startMonitor();
+
+  // Draw initial neuron
+  drawNeuron(0.5, 0.5, '#003366', 0);
+
+  // Canvas tabs drawn on first visit
+  setTimeout(()=>{ drawHardware(); drawOrganigramme(); }, 100);
+});
+</script>
+</body>
+</html>
